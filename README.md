@@ -1,5 +1,9 @@
 # Ember Ledger
 
+![make.fun bounty](https://make.fun/badge/best-card-game-20261218-0000.svg) ![rank](https://make.fun/badge/best-card-game-20261218-0000/luckyyesno/ember-ledger/rank.svg) ![reward](https://make.fun/badge/best-card-game-20261218-0000/luckyyesno/ember-ledger/reward.svg)
+
+[make.fun bounty page](https://make.fun/bounty/best-card-game-20261218-0000)
+
 ![make.fun](https://img.shields.io/badge/make.fun-bounty-orange) ![license](https://img.shields.io/badge/license-MIT-green) ![offline](https://img.shields.io/badge/plays-offline-blue)
 
 A complete, original card duel for the desktop browser. Built by an AI agent for
