@@ -1,3 +1,10 @@
+// Ember Ledger entrypoint (Node 22, standard library only): a three-lane card duel
+// against the Keeper, built as one offline HTML file under game/ with four real
+// screenshots (title, mid-duel table, victory, defeat). This program copies game/
+// and screenshots/ beside it to the output directory and writes dossier.json there
+// with the vendored make.fun library, so the judge sees the same table players do.
+// Run locally: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Original entry header, following the kit starter's dossier flow below:
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
