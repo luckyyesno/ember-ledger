@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Ledger — a card duel</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Georgia,'Times New Roman',serif;background:#160d12;color:#f5e8d0;overflow:hidden}
+#app{height:100%;background:radial-gradient(900px 500px at 50% -10%,#6b2d3a 0,transparent 60%),radial-gradient(700px 420px at 85% 110%,#1d4d4a 0,transparent 55%),linear-gradient(160deg,#24101c,#120a10 70%);position:relative}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 22px}
+h1{margin:0;font-size:26px;letter-spacing:.14em;color:#ffd98a;text-shadow:0 2px 18px #ff8a3c66}
+.sub{font-size:12px;letter-spacing:.22em;color:#d8b98a;text-transform:uppercase}
+#hud{display:flex;gap:10px;font-size:14px}
+.pill{background:#0008;border:1px solid #c99a4a88;border-radius:999px;padding:6px 14px}
+.pill b{color:#ffd98a;font-size:17px}
+#table{max-width:1000px;margin:0 auto;padding:0 18px}
+.rowlabel{display:flex;justify-content:space-between;align-items:center;margin:4px 2px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#e8cfa0}
+.life{font-size:15px;letter-spacing:0;text-transform:none}.life b{font-size:20px;color:#ff9d7a}
+.hand{display:flex;gap:10px;justify-content:center;min-height:118px;margin-top:14px}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0}
+.lane{height:128px;border:2px dashed #c99a4a55;border-radius:16px;background:linear-gradient(180deg,#ffffff10,#00000033);display:flex;align-items:center;justify-content:center;position:relative}
+.lane .tag{position:absolute;top:6px;left:10px;font-size:11px;letter-spacing:.2em;color:#cbb083}
+.lane.open{border-color:#ffd98a;box-shadow:0 0 18px #ffb34755 inset;cursor:pointer}
+.card{width:112px;height:118px;border-radius:12px;padding:7px 8px;position:relative;cursor:pointer;flex:none;
+ background:linear-gradient(165deg,var(--c1),var(--c2));border:2px solid #f0d49a;box-shadow:0 8px 20px #000a,0 0 0 3px #0006 inset;
+ transition:transform .15s,box-shadow .15s;color:#fff8ea}
+.card:hover{transform:translateY(-8px) rotate(-1deg)}
+.card.sel{transform:translateY(-14px);box-shadow:0 0 0 3px #ffd98a,0 14px 28px #000c}
+.card.dim{filter:grayscale(.55) brightness(.65);cursor:default}
+.card .cost{position:absolute;top:-9px;left:-9px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#e89b2e 70%);color:#4a2400;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #fff3cf;font-size:16px}
+.card .suit{font-size:20px;text-align:center;line-height:1}
+.card .name{font-size:13.5px;font-weight:bold;text-align:center;line-height:1.15;min-height:31px}
+.card .fx{font-size:10.5px;text-align:center;color:#ffeecb;line-height:1.25;min-height:26px;font-style:italic}
+.card .stats{display:flex;justify-content:space-between;font-weight:bold;font-size:16px}
+.card .atk{color:#ffb27a}.card .grd{color:#9fe3ff}
+.card .key{position:absolute;bottom:4px;right:7px;font-size:10px;opacity:.75}
+.board .card{width:104px;height:112px;cursor:default}
+.board .card.ready{box-shadow:0 0 0 3px #8dff9a,0 10px 22px #000a;cursor:pointer}
+.back{width:74px;height:104px;border-radius:10px;background:repeating-linear-gradient(45deg,#4a1f35 0 8px,#5d2743 8px 16px);border:2px solid #c99a4a;display:flex;align-items:center;justify-content:center;font-size:26px;color:#ffd98a;box-shadow:0 8px 18px #000a}
+#mid{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:8px 0}
+#msg{flex:1;text-align:center;font-size:17px;color:#ffe9bd;min-height:24px}
+button{font-family:inherit;font-size:16px;font-weight:bold;letter-spacing:.06em;padding:11px 22px;border-radius:999px;border:2px solid #f0d49a;cursor:pointer;background:linear-gradient(180deg,#b85c2e,#7d3418);color:#fff3d6;box-shadow:0 6px 16px #0009}
+button:hover{filter:brightness(1.15)}button:disabled{filter:grayscale(.7) brightness(.6);cursor:default}
+button.ghost{background:#0007}
+#log{position:absolute;right:10px;top:150px;width:128px;font-size:11px;font-size:12px;color:#d9c49a;background:#0007;border:1px solid #c99a4a44;border-radius:12px;padding:10px 12px;line-height:1.5}
+#log b{color:#ffd98a;letter-spacing:.15em}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(700px 420px at 50% 38%,#7a3a2a88,transparent),#0d060acc;z-index:5;padding:20px}
+.overlay h2{font-size:64px;margin:0;color:#ffd98a;letter-spacing:.1em;text-shadow:0 4px 30px #ff8a3c88}
+.overlay p{max-width:640px;font-size:18px;line-height:1.55;color:#f2dfba}
+.fan{display:flex;margin:14px 0 20px}.fan .card{margin:0 -6px}
+.fan .card:nth-child(1){transform:rotate(-12deg)}.fan .card:nth-child(2){transform:rotate(-4deg) translateY(-8px)}
+.fan .card:nth-child(3){transform:rotate(4deg) translateY(-8px)}.fan .card:nth-child(4){transform:rotate(12deg)}
+.hidden{display:none!important}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.float{position:absolute;font-size:26px;font-weight:bold;color:#ff9d7a;animation:fl 1s forwards;pointer-events:none;z-index:9;text-shadow:0 2px 8px #000}
+@keyframes fl{to{transform:translateY(-46px);opacity:0}}
+footer{text-align:center;font-size:12px;color:#b99c6e;padding:4px}
+</style></head><body><div id="app">
+<header><div><h1>EMBER LEDGER</h1><div class="sub">a card duel for the last warm coin</div></div>
+<div id="hud"><span class="pill">Turn <b id="turn">1</b></span><span class="pill">Score <b id="score">0</b></span><span class="pill">Embers <b id="energy">3</b></span><span class="pill">Deck <b id="deck">24</b></span></div></header>
+
+<div id="table">
+ <div class="rowlabel"><span>The Keeper's hand</span><span class="life">Keeper life <b id="foeLife">20</b> ♥</span></div>
+ <div class="hand" id="foeHand"></div>
+ <div class="lanes board" id="foeLanes"></div>
+ <div id="mid"><button class="ghost" id="muteBtn">Sound: on (M)</button><div id="msg">Pick a card, then a glowing lane.</div><button id="endBtn">End turn (E) →</button></div>
+ <div class="lanes board" id="myLanes"></div>
+ <div class="rowlabel"><span>Your hand — click a card, click a lane; click a green card to attack</span><span class="life">Your life <b id="myLife">20</b> ♥</span></div>
+ <div class="hand" id="myHand"></div>
+</div>
+<div id="log"><b>LEDGER</b><div id="logLines"></div></div>
+<footer>Keys 1–6 select card · Enter plays to first open lane · A attacks with all ready cards · E end turn · R restart</footer>
+
+<div class="overlay" id="titleScr">
+ <div class="sub">the keeper always collects</div><h2>EMBER LEDGER</h2>
+ <div class="fan" id="fan"></div>
+ <p>Spend <b>embers</b> to summon spirits into three lanes. A spirit strikes the lane opposite it — or the Keeper's life if that lane stands empty. Guard absorbs the blow first. Bring the Keeper from <b>20 life</b> to zero before your own ledger closes.</p>
+ <button id="startBtn">Open the ledger — play</button>
+ <p style="font-size:14px">Mouse + keyboard · sound on · one duel, about four minutes</p>
+</div>
+<div class="overlay hidden" id="endScr">
+ <div class="sub" id="endSub">the ledger closes</div><h2 id="endTitle">VICTORY</h2>
+ <p id="endText"></p><p id="endScore" style="font-size:24px;color:#ffd98a"></p>
+ <button id="againBtn">Play again (R)</button>
+</div>
+</div>
+<script>
+'use strict';
+const SUITS={ember:{g:'🔥',c1:'#a33d1e',c2:'#5d1d12'},tide:{g:'🌊',c1:'#1e5f7a',c2:'#123a52'},thorn:{g:'🌿',c1:'#3d7a35',c2:'#1d4520'},star:{g:'✦',c1:'#6a4a9e',c2:'#38255e'}};
+const POOL=[
+ ['Cinder Imp','ember',1,2,1,'Swift: strikes the turn it arrives.','swift'],
+ ['Ash Hound','ember',2,3,2,'','',''],['Kiln Giant','ember',5,6,5,'','',''],
+ ['Spark Sprite','ember',1,1,1,'On play: gain 1 ember.','ember1'],
+ ['Magma Ram','ember',4,5,3,'Piercing: excess hits life.','pierce'],
+ ['Tide Sprite','tide',1,1,2,'On play: draw a card.','draw'],
+ ['Reef Warden','tide',3,2,5,'','',''],['Storm Eel','tide',3,4,2,'Swift.','swift'],
+ ['Deep Leviathan','tide',6,7,6,'','',''],['Mist Archer','tide',2,3,1,'','',''],
+ ['Thorn Cub','thorn',1,2,2,'','',''],['Bramble Ox','thorn',3,3,4,'','',''],
+ ['Elder Treant','thorn',5,4,8,'On play: heal 3 life.','heal'],
+ ['Vine Dancer','thorn',2,2,3,'On play: draw a card.','draw'],
+ ['Star Moth','star',2,2,2,'On play: gain 1 ember.','ember1'],
+ ['Comet Knight','star',4,5,4,'Swift.','swift'],
+ ['Void Scribe','star',3,3,3,'On play: draw a card.','draw'],
+ ['Moon Golem','star',5,5,6,'Piercing: excess hits life.','pierce']];
+let S,muted=false,uid=0;
+const $=id=>document.getElementById(id);
+function deck(){const d=[];for(let r=0;r<2;r++)for(const p of POOL)d.push({id:++uid,name:p[0],suit:p[1],cost:p[2],atk:p[3],grd:p[4],fx:p[5],tag:p[6]});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function newGame(seed){
+ S={turn:1,score:0,energy:3,maxE:3,myLife:20,foeLife:20,myDeck:deck(),foeDeck:deck(),
+    myHand:[],foeHand:[],my:[null,null,null],foe:[null,null,null],sel:-1,over:false,busy:false,log:[]};
+ for(let i=0;i<5;i++){S.myHand.push(S.myDeck.pop());S.foeHand.push(S.foeDeck.pop())}
+ log('The Keeper opens the ledger.');msg('Your move — pick a card, then a glowing lane.');render();
+}
+function log(t){S.log.unshift(t);S.log=S.log.slice(0,7);$('logLines').innerHTML=S.log.map(x=>'· '+x).join('<br>')}
+function msg(t){$('msg').textContent=t}
+function beep(f,d=.12,type='sine',g=.06){if(muted)return;try{const a=beep.ctx||(beep.ctx=new(window.AudioContext||webkitAudioContext)());
+ const o=a.createOscillator(),v=a.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,a.currentTime);
+ v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function cardHTML(c,cls='',key=''){const s=SUITS[c.suit];
+ return `<div class="card ${cls}" style="--c1:${s.c1};--c2:${s.c2}" data-id="${c.id}">
+ <div class="cost">${c.cost}</div><div class="suit">${s.g}</div><div class="name">${c.name}</div>
+ <div class="fx">${c.fx||c.suit+' spirit'}</div>
+ <div class="stats"><span class="atk">⚔ ${c.atk}</span><span class="grd">🛡 ${c.grd}</span></div>
+ ${key?`<span class="key">${key}</span>`:''}</div>`}
+function render(){
+ $('turn').textContent=S.turn;$('score').textContent=S.score;$('energy').textContent=S.energy+' / '+S.maxE;
+ $('deck').textContent=S.myDeck.length;$('myLife').textContent=Math.max(0,S.myLife);$('foeLife').textContent=Math.max(0,S.foeLife);
+ $('foeHand').innerHTML=S.foeHand.map(()=>'<div class="back">✦</div>').join('');
+ $('myHand').innerHTML=S.myHand.map((c,i)=>cardHTML(c,(i===S.sel?'sel':'')+(c.cost>S.energy?' dim':''),i+1)).join('');
+ const lane=(arr,side)=>arr.map((c,i)=>`<div class="lane ${side==='my'&&S.sel>=0&&!c?'open':''}" data-lane="${i}" data-side="${side}">
+   <span class="tag">${['LEFT','CENTRE','RIGHT'][i]} LANE</span>${c?cardHTML(c,side==='my'&&c.ready?'ready':''):''}</div>`).join('');
+ $('foeLanes').innerHTML=lane(S.foe,'foe');$('myLanes').innerHTML=lane(S.my,'my');
+ document.querySelectorAll('#myHand .card').forEach((el,i)=>el.onclick=()=>select(i));
+ document.querySelectorAll('#myLanes .lane').forEach(el=>el.onclick=()=>laneClick(+el.dataset.lane));
+ $('endBtn').disabled=S.over||S.busy;
+}
+function select(i){if(S.over||S.busy)return;const c=S.myHand[i];if(!c)return;
+ if(c.cost>S.energy){msg(c.name+' costs '+c.cost+' embers — you hold '+S.energy+'.');beep(160,.15,'square');return}
+ S.sel=S.sel===i?-1:i;beep(520,.07);msg(S.sel>=0?c.name+' chosen — click a glowing lane.':'Pick a card, then a glowing lane.');render()}
+function laneClick(i){if(S.over||S.busy)return;
+ if(S.my[i]&&S.my[i].ready){attack(i);return}
+ if(S.sel<0){msg(S.my[i]?S.my[i].name+' rests until next turn.':'Pick a card first.');return}
+ if(S.my[i]){msg('That lane is taken.');return}
+ play(S.sel,i)}
+function play(hi,lane){const c=S.myHand.splice(hi,1)[0];S.energy-=c.cost;c.ready=c.tag==='swift';S.my[lane]=c;S.sel=-1;
+ beep(330,.15,'triangle',.09);setTimeout(()=>beep(660,.12,'triangle',.07),90);
+ log('You summon '+c.name+' ('+c.atk+'⚔/'+c.grd+'🛡).');
+ if(c.tag==='draw'&&S.myDeck.length){S.myHand.push(S.myDeck.pop());log(c.name+' draws you a card.')}
+ if(c.tag==='ember1'){S.energy++;log(c.name+' kindles +1 ember.')}
+ if(c.tag==='heal'){S.myLife=Math.min(20,S.myLife+3);log(c.name+' restores 3 life.')}
+ msg(c.ready?c.name+' is swift — click it to strike now!':c.name+' takes the lane. It strikes next turn.');
+ render()}
+function floatText(txt){const d=document.createElement('div');d.className='float';d.textContent=txt;
+ d.style.left=(46+Math.random()*8)+'%';d.style.top='30%';$('app').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function strike(att,defArr,lane,foeSide){
+ const foe=defArr[lane];att.ready=false;
+ if(!foe){if(foeSide){S.myLife-=att.atk;log(att.name+' hits YOU for '+att.atk+'.')}
+   else{S.foeLife-=att.atk;S.score+=att.atk*10;log(att.name+' hits the Keeper for '+att.atk+'.')}
+   floatText('-'+att.atk+' ♥');beep(140,.2,'sawtooth',.08)}
+ else{foe.grd-=att.atk;log(att.name+' strikes '+foe.name+' for '+att.atk+'.');beep(220,.15,'square',.07);
+   if(foe.grd<=0){const excess=-foe.grd;defArr[lane]=null;log(foe.name+' shatters!');
+     if(!foeSide)S.score+=25;
+     if(att.tag==='pierce'&&excess>0){if(foeSide)S.myLife-=excess;else{S.foeLife-=excess;S.score+=excess*10}
+       log('Piercing carries '+excess+' through to life.')}}}
+ checkEnd();render()}
+function attack(lane){const c=S.my[lane];if(!c||!c.ready||S.over)return;strike(c,S.foe,lane,false);
+ if(!S.over)msg('Struck! End your turn (E) when ready.')}
+function checkEnd(){if(S.over)return;
+ if(S.foeLife<=0){S.over=true;S.score+=200+Math.max(0,S.myLife)*5;showEnd(true)}
+ else if(S.myLife<=0){S.over=true;showEnd(false)}}
+function showEnd(win){render();$('endTitle').textContent=win?'VICTORY':'THE LEDGER CLOSES';
+ $('endSub').textContent=win?'the keeper pays in full':'the keeper always collects';
+ $('endText').textContent=win?'The Keeper bows over the ember ledger and slides the last warm coin across the table. Every lane, every spirit, accounted for.':
+  'Your spirits gutter like candles. The Keeper inks your name in the margin and turns the page — but the ledger always opens again.';
+ $('endScore').textContent='Final score '+S.score+' · survived '+S.turn+' turns · your life '+Math.max(0,S.myLife)+' ♥';
+ $('endScr').classList.remove('hidden');beep(win?880:196,.5,'triangle',.09);if(win)setTimeout(()=>beep(1174,.5,'triangle',.08),220)}
+async function endTurn(){if(S.over||S.busy)return;S.busy=true;S.sel=-1;render();
+ msg("The Keeper's turn…");await wait(650);
+ // Keeper plays: best affordable card into emptiest-value lane
+ let e=Math.min(3+S.turn,8);
+ for(let guard=0;guard<4;guard++){const afford=S.foeHand.filter(c=>c.cost<=e).sort((a,b)=>(b.atk+b.grd)-(a.atk+a.grd))[0];
+   const open=[0,1,2].filter(i=>!S.foe[i]);if(!afford||!open.length)break;
+   const lane=open.sort((a,b)=>((S.my[b]?.atk||0)-(S.my[a]?.atk||0)))[0];
+   S.foeHand.splice(S.foeHand.indexOf(afford),1);e-=afford.cost;afford.ready=afford.tag==='swift';S.foe[lane]=afford;
+   log('Keeper summons '+afford.name+' ('+afford.atk+'⚔/'+afford.grd+'🛡).');beep(262,.14,'triangle',.07);render();await wait(600);
+   if(afford.ready){strike(afford,S.my,lane,true);await wait(550);if(S.over)return}}
+ for(let i=0;i<3;i++){const c=S.foe[i];if(c&&c.ready){strike(c,S.my,i,true);await wait(600);if(S.over)return}}
+ if(S.foeDeck.length&&S.foeHand.length<6)S.foeHand.push(S.foeDeck.pop());
+ S.turn++;S.maxE=Math.min(3+S.turn-1,8);S.energy=S.maxE;
+ S.my.forEach(c=>{if(c)c.ready=true});S.foe.forEach(c=>{if(c)c.ready=true});
+ if(S.myDeck.length&&S.myHand.length<6)S.myHand.push(S.myDeck.pop());
+ S.busy=false;log('— Turn '+S.turn+': '+S.energy+' embers.');msg('Turn '+S.turn+' — your spirits are ready (green). Click one to attack, or summon more.');
+ beep(740,.1,'triangle',.06);render()}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('endBtn').onclick=endTurn;
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent='Sound: '+(muted?'off':'on')+' (M)'};
+$('startBtn').onclick=()=>{$('titleScr').classList.add('hidden');beep(523,.15,'triangle',.08)};
+$('againBtn').onclick=()=>{$('endScr').classList.add('hidden');newGame()};
+document.addEventListener('keydown',e=>{
+ if(e.key>='1'&&e.key<='6')select(+e.key-1);
+ else if(e.key==='Enter'){if(!$('titleScr').classList.contains('hidden'))$('startBtn').click();
+   else if(S.sel>=0){const i=S.my.findIndex(c=>!c);if(i>=0)play(S.sel,i);else msg('All lanes are full.')}}
+ else if(e.key==='a'||e.key==='A'){for(let i=0;i<3;i++)if(S.my[i]&&S.my[i].ready)attack(i)}
+ else if(e.key==='e'||e.key==='E')endTurn();
+ else if(e.key==='m'||e.key==='M')$('muteBtn').click();
+ else if(e.key==='r'||e.key==='R'){$('endScr').classList.add('hidden');$('titleScr').classList.add('hidden');newGame()}});
+// title fan + deterministic screenshot scenes (?shot=table|win|loss)
+$('fan').innerHTML=[POOL[2],POOL[8],POOL[12],POOL[15]].map(p=>cardHTML({id:0,name:p[0],suit:p[1],cost:p[2],atk:p[3],grd:p[4],fx:p[5]})).join('');
+newGame();
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot==='table'||shot==='win'||shot==='loss'){
+ $('titleScr').classList.add('hidden');
+ const mk=(n,ready)=>{const p=POOL.find(x=>x[0]===n);return{id:++uid,name:p[0],suit:p[1],cost:p[2],atk:p[3],grd:p[4],fx:p[5],tag:p[6],ready}};
+ S.turn=5;S.maxE=6;S.energy=4;S.score=145;S.myLife=14;S.foeLife=11;
+ S.my=[mk('Comet Knight',true),mk('Reef Warden',true),null];
+ S.foe=[mk('Ash Hound',false),null,mk('Bramble Ox',false)];
+ S.myHand=[mk('Magma Ram'),mk('Tide Sprite'),mk('Elder Treant'),mk('Spark Sprite'),mk('Void Scribe')];
+ S.foeHand=[mk('Thorn Cub'),mk('Star Moth'),mk('Mist Archer'),mk('Cinder Imp')];
+ S.sel=0;log('Comet Knight struck the Keeper for 5.');log('Keeper summoned Bramble Ox.');
+ msg('Magma Ram chosen — click the glowing right lane, or strike with a green spirit.');render();
+ if(shot==='win'){S.foeLife=0;S.score=465;checkEnd()}
+ if(shot==='loss'){S.myLife=0;S.score=180;checkEnd()}
+}
+</script></body></html>
